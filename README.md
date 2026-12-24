@@ -62,24 +62,35 @@ $ seq 0 0.25 1 | ./dpt
 
 3. 間隔を出す
 
-   ```bash
-   $ grep SYN_REPORT mouse.log | awk '{print $3}' | tr -d , | ./dpt
-   0.0009999275207519531
-   0.0010001659393310547
-   ```
-
-   間隔の逆数がポーリングレート(Hz)です。
+   次の例は、最初の4回分の報告から間隔を3つ出したものです(`head -n 4` を外すと、すべての間隔が出ます)。
+   手順3と4の出力は、`Topre Corporation REALFORCE_MOUSE`(1000 Hz に設定)を約2秒記録したときのものです。
 
    ```bash
-   $ grep SYN_REPORT mouse.log | awk '{print $3}' | tr -d , | ./dpt | awk '{print 1/$1}'
-   1000.07
-   999.834
+   $ grep SYN_REPORT mouse.log | head -n 4 | awk '{print $3}' | tr -d , | ./dpt
+   0.002994060516357422
+   0.000965118408203125
+   0.0009329319000244141
    ```
+
+4. ポーリングレートを読む
+
+   間隔をミリ秒に丸めて、同じ値が何回出たかを数えます。一番多い間隔がポーリングの間隔です。
+
+   ```bash
+   $ grep SYN_REPORT mouse.log | awk '{print $3}' | tr -d , | ./dpt | awk '{printf "%.0f\n", $1 * 1000}' | sort -n | uniq -c
+      2154 1
+        22 2
+         1 3
+   ```
+
+   この例では 1 ミリ秒(0.001 秒)が 2154 回で一番多いので、ポーリングレートは 1 / 0.001 = 1000 Hz です。
 
 注意:
 
-- 大きな時刻(1970年からの秒数など)を扱うため、出力には 1μ秒より小さい誤差が出ます
+- 記録される時刻にはばらつきがあるため、間隔はちょうど 0.001 秒にはなりません(上の例では、ほとんどが 0.0009〜0.0011 秒)
+- 報告が抜けたところは、2倍や3倍の間隔として出ます(上の例の 2 ミリ秒と 3 ミリ秒)
 - マウスを止めている間は報告が来ないため、その部分は大きな間隔として出力されます
+- 大きな時刻(1970年からの秒数など)を扱うため、出力には 1μ秒より小さい誤差が出ます
 
 ### 終了ステータス
 
@@ -163,24 +174,35 @@ Record the device reports with [evtest](https://cgit.freedesktop.org/evtest/), t
 
 3. Get the intervals
 
-   ```bash
-   $ grep SYN_REPORT mouse.log | awk '{print $3}' | tr -d , | ./dpt
-   0.0009999275207519531
-   0.0010001659393310547
-   ```
-
-   The polling rate (Hz) is the inverse of the interval.
+   The following example takes the first 4 reports and prints 3 intervals (remove `head -n 4` to print all intervals).
+   The output in steps 3 and 4 is from a `Topre Corporation REALFORCE_MOUSE` (set to 1000 Hz), recorded for about 2 seconds.
 
    ```bash
-   $ grep SYN_REPORT mouse.log | awk '{print $3}' | tr -d , | ./dpt | awk '{print 1/$1}'
-   1000.07
-   999.834
+   $ grep SYN_REPORT mouse.log | head -n 4 | awk '{print $3}' | tr -d , | ./dpt
+   0.002994060516357422
+   0.000965118408203125
+   0.0009329319000244141
    ```
+
+4. Read the polling rate
+
+   Round the intervals to milliseconds and count how many times each value appears. The most frequent interval is the polling interval.
+
+   ```bash
+   $ grep SYN_REPORT mouse.log | awk '{print $3}' | tr -d , | ./dpt | awk '{printf "%.0f\n", $1 * 1000}' | sort -n | uniq -c
+      2154 1
+        22 2
+         1 3
+   ```
+
+   In this example, 1 ms (0.001 s) appears 2154 times and is the most frequent, so the polling rate is 1 / 0.001 = 1000 Hz.
 
 Notes:
 
-- Because the times are large numbers (such as seconds since 1970), the output has an error smaller than 1 μs
+- The recorded times vary slightly, so the intervals are not exactly 0.001 s (in the example above, most are between 0.0009 and 0.0011 s)
+- Where a report is missing, the interval is 2 or 3 times as long (the 2 ms and 3 ms rows in the example above)
 - No reports arrive while the mouse is not moving, so those parts appear as large intervals
+- Because the times are large numbers (such as seconds since 1970), the output has an error smaller than 1 μs
 
 ### Exit status
 
