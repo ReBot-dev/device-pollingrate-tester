@@ -4,23 +4,29 @@
 
 import sys
 
+
+def not_a_number(lineno, line):
+    what = f'"{line.strip()}"' if line.strip() else '空行'
+    print(f'dpt: {lineno}行目の{what}を数として読めません。'
+          '1行に1つ、時刻(秒)を書いてください。', file=sys.stderr)
+    sys.exit(3)
+
+
 try:
     line = input()
     before = float(line)
 except ValueError:
-    print("Value error!", file=sys.stderr)
-    sys.exit(3)
+    not_a_number(1, line)
 except EOFError:
-    print("EOF error!", file=sys.stderr)
+    print('dpt: 入力が1行もありません。'
+          '1行に1つ、時刻(秒)を標準入力から渡してください。', file=sys.stderr)
     sys.exit(4)
 
-for line in sys.stdin:
+for lineno, line in enumerate(sys.stdin, start=2):
     try: 
         now = float(line)
         deltax = float(now - before)
         print(deltax)
         before = now
     except ValueError:
-        print("Value error!", file=sys.stderr)
-        sys.exit(3)
-
+        not_a_number(lineno, line)
